@@ -1,0 +1,60 @@
+name: prompt_wallet
+description: "Prompt Wallet - your prompts, in your pocket"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.11.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+
+  # State management (ARCHITECTURE.md §4, §14)
+  flutter_bloc: ^9.0.0
+  equatable: ^2.0.5
+
+  # DI
+  get_it: ^8.0.0
+
+  # Functional utils (Either<Failure, T>)
+  dartz: ^0.10.1
+
+  # Local DB
+  sqflite: ^2.4.0
+  sqflite_common_ffi: ^2.3.0
+  path: ^1.9.0
+  path_provider: ^2.1.4
+
+  # Routing
+  go_router: ^14.0.0
+
+  # Secure storage (registered for future use)
+  flutter_secure_storage: ^9.2.2
+
+  # UUID
+  uuid: ^4.5.1
+
+  # Share text out
+  share_plus: ^10.0.0
+
+  # Share text in (Android)
+  receive_sharing_intent: ^1.8.0
+
+  # Firebase: 크래시/이벤트 수집용
+  firebase_core: ^3.6.0
+  firebase_analytics: ^11.3.3
+  firebase_crashlytics: ^4.1.3
+  firebase_performance: ^0.10.0+8
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  bloc_test: ^10.0.0
+  mocktail: ^1.0.0
+  fake_async: ^1.3.1
+
+flutter:
+  uses-material-design: true
