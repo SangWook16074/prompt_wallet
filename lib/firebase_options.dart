@@ -51,17 +51,17 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAKpYQxaol82YL2N5ULYsgPlNIBEKFTpBI',
-    appId: '1:672021271708:android:373c273918a03dd9cd8959',
+    appId: '1:672021271708:android:7cfb15d1e9b87e05cd8959',
     messagingSenderId: '672021271708',
     projectId: 'flutter-with-firebase-39515',
     storageBucket: 'flutter-with-firebase-39515.firebasestorage.app',
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCKersryBvV84OU3RUeLsGeG0GMHt0DTj4',
-    appId: '1:672021271708:ios:4be225461126d6c3cd8959',
+    appId: '1:672021271708:ios:4ee65c9ffe627d09cd8959',
     messagingSenderId: '672021271708',
     projectId: 'flutter-with-firebase-39515',
     storageBucket: 'flutter-with-firebase-39515.firebasestorage.app',
-    iosBundleId: 'dev.sangwook.promptWallet.ios',
+    iosBundleId: 'dev.hansw.promptWallet.ios',
   );
 }

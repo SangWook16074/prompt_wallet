@@ -50,11 +50,11 @@ class _WalletSearchBarState extends State<WalletSearchBar> {
       curve: Curves.easeOutCubic,
       height: 52,
       decoration: BoxDecoration(
-        color: p.surfaceElevated,
+        color: p.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: focused ? p.textPrimary : Colors.transparent,
-          width: 1,
+          color: focused ? p.accent : p.border,
+          width: focused ? 1.5 : 1,
         ),
       ),
       child: Row(
@@ -66,7 +66,7 @@ class _WalletSearchBarState extends State<WalletSearchBar> {
               Icons.search_rounded,
               key: ValueKey(focused),
               size: 21,
-              color: focused ? p.textPrimary : p.textSecondary,
+              color: focused ? p.accent : p.textSecondary,
             ),
           ),
           const SizedBox(width: 12),

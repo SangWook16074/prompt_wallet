@@ -20,7 +20,7 @@ import UniformTypeIdentifiers
 
 class ShareViewController: UIViewController {
 
-    private let appGroupId = "group.dev.sangwook.promptWallet.ios"
+    private let appGroupId = "group.dev.hansw.promptWallet.ios"
     private let inboxFileName = "inbox.jsonl"
     private let snapshotFileName = "snapshot.json"
     private let inboxFolderId = "inbox"

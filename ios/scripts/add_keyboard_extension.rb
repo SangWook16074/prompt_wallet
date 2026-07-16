@@ -13,7 +13,7 @@ MAIN_TARGET_NAME = 'Runner'
 EXT_TARGET_NAME  = 'KeyboardExtension'
 EXT_GROUP_NAME   = 'KeyboardExtension'
 EXT_FOLDER_NAME  = 'KeyboardExtension'
-APP_GROUP        = 'group.dev.sangwook.promptWallet.ios'
+APP_GROUP        = 'group.dev.hansw.promptWallet.ios'
 
 SOURCE_FILES = %w[
   KeyboardViewController.swift

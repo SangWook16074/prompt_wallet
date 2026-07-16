@@ -3,9 +3,16 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'package:prompt_wallet/app/di.dart';
 import 'package:prompt_wallet/app/theme.dart';
+import 'package:prompt_wallet/core/analytics/analytics_events.dart';
+import 'package:prompt_wallet/core/analytics/analytics_service.dart';
 import 'package:prompt_wallet/platform/keyboard/keyboard_settings.dart';
 import 'package:prompt_wallet/platform/preferences/app_preferences.dart';
+
+/// Firebase 미등록 환경(테스트)에선 null → 호출부는 `?.`로 no-op.
+AnalyticsService? _analytics() =>
+    sl.isRegistered<AnalyticsService>() ? sl<AnalyticsService>() : null;
 
 /// 첫 실행 온보딩 — 4페이지 PageView.
 ///
@@ -29,6 +36,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final _controller = PageController();
   int _page = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    // 온보딩은 라우트가 아니라 home 게이트의 조건부 위젯이라 navObserver가 못 잡는다.
+    // 수동으로 screen_view를 1회 송출.
+    _analytics()?.screenView(AnalyticsScreens.onboarding);
+  }
+
   static const _accent = Color(0xFF3B82F6); // 아이콘 뒤 카드와 동일한 일렉트릭 블루
 
   late final List<_OnbSlide> _slides = [
@@ -40,22 +55,22 @@ class _OnboardingPageState extends State<OnboardingPage> {
     _OnbSlide(
       title: '저장은 3초.',
       body: Platform.isIOS
-          ? 'ChatGPT, Claude, Gemini에서 텍스트를 길게 눌러 공유 시트 → "프롬덱" 1탭.'
-          : '다른 앱에서 텍스트를 공유 → "프롬덱" 1탭.',
+          ? 'ChatGPT, Claude, Gemini에서 텍스트를 길게 눌러 공유 시트 → "프롬프트 지갑" 1탭.'
+          : '다른 앱에서 텍스트를 공유 → "프롬프트 지갑" 1탭.',
       illustration: const _ShareIllustration(accent: _accent),
     ),
     _OnbSlide(
       title: '키보드 1회만 등록.',
       body: Platform.isIOS
-          ? '설정 → 일반 → 키보드 → 새로운 키보드 추가 → "프롬덱".\n"전체 접근 허용"은 끄셔도 됩니다.'
-          : '설정 → 언어 및 입력 → 키보드 관리 → "프롬덱" 활성화.',
+          ? '설정 → 일반 → 키보드 → 새로운 키보드 추가 → "프롬프트 지갑".\n"전체 접근 허용"은 끄셔도 됩니다.'
+          : '설정 → 언어 및 입력 → 키보드 관리 → "프롬프트 지갑" 활성화.',
       illustration: const _KeyboardSetupIllustration(accent: _accent),
     ),
     _OnbSlide(
       title: '꺼낼 땐 5초.',
       body: Platform.isIOS
           ? '입력창에서 지구본 길게 눌러 키보드 전환 → 카드 1탭으로 삽입.'
-          : '입력창에서 지구본/언어 전환 → "프롬덱" → 카드 1탭.',
+          : '입력창에서 지구본/언어 전환 → "프롬프트 지갑" → 카드 1탭.',
       illustration: const _InsertIllustration(accent: _accent),
     ),
   ];
@@ -413,7 +428,7 @@ class _ShareIllustration extends StatelessWidget {
                     SizedBox(height: w * 0.03),
                     _ShareRow(
                       width: w,
-                      label: '프롬덱',
+                      label: '프롬프트 지갑',
                       iconColor: Colors.white,
                       bgColor: accent,
                       highlight: true,
@@ -533,7 +548,7 @@ class _KeyboardSetupIllustration extends StatelessWidget {
               SizedBox(height: w * 0.03),
               _SettingsRow(
                 width: w,
-                label: '프롬덱',
+                label: '프롬프트 지갑',
                 iconColor: Colors.white,
                 iconBg: accent,
                 highlight: true,
@@ -580,7 +595,7 @@ class _SettingsRow extends StatelessWidget {
         color: context.palette.surfaceElevated,
         borderRadius: BorderRadius.circular(width * 0.035),
         border: highlight
-            ? Border.all(color: iconBg.withOpacity(0.5), width: 1.2)
+            ? Border.all(color: iconBg.withValues(alpha: 0.5), width: 1.2)
             : null,
       ),
       child: Row(
@@ -702,7 +717,7 @@ class _InsertIllustration extends StatelessWidget {
                   borderRadius: BorderRadius.circular(w * 0.04),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(0.4),
+                      color: Colors.black.withValues(alpha: 0.4),
                       blurRadius: w * 0.05,
                       offset: Offset(0, w * 0.02),
                     ),
@@ -818,7 +833,7 @@ class _CardShape extends StatelessWidget {
         borderRadius: BorderRadius.circular(width * 0.13),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.35),
+            color: Colors.black.withValues(alpha: 0.35),
             blurRadius: width * 0.06,
             offset: Offset(0, width * 0.02),
           ),
@@ -905,6 +920,7 @@ class _OnboardingGateState extends State<OnboardingGate> {
     if (seen) return widget.child;
     return OnboardingPage(
       onDone: () async {
+        _analytics()?.onboardingCompleted();
         await widget.preferences.markOnboardingSeen();
         if (mounted) setState(() => _seen = true);
       },

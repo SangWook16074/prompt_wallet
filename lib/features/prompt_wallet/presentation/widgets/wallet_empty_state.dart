@@ -20,26 +20,46 @@ class WalletEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              isSearch ? Icons.search_off_rounded : Icons.wallet_rounded,
-              color: p.textMuted,
-              size: 36,
-            ),
-            const SizedBox(height: 14),
-            Text(
-              isSearch ? '검색 결과 없음' : '비어있음',
-              style: TextStyle(
-                color: p.textSecondary,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: p.accentSoft,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isSearch ? Icons.search_rounded : Icons.bookmark_added_rounded,
+                color: p.accent,
+                size: 34,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 20),
             Text(
-              isSearch ? '다른 키워드로 시도해보세요' : '+ 버튼으로 카드를 추가하세요',
-              style: TextStyle(color: p.textMuted, fontSize: 12.5),
+              isSearch ? '검색 결과가 없어요' : '아직 모아둔 프롬프트가 없어요',
+              style: TextStyle(
+                color: p.textPrimary,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.2,
+              ),
               textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 8),
+            Text(
+              isSearch
+                  ? '다른 키워드로 다시 찾아보세요'
+                  : '자주 쓰는 프롬프트를 저장해두고\n필요할 때 한 번에 복사하세요',
+              style: TextStyle(color: p.textMuted, fontSize: 13.5, height: 1.5),
+              textAlign: TextAlign.center,
+            ),
+            if (!isSearch) ...[
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.add_rounded, size: 20),
+                label: const Text('프롬프트 추가'),
+              ),
+            ],
           ],
         ),
       ),

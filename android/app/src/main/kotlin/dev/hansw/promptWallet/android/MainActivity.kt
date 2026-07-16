@@ -1,16 +1,16 @@
-package dev.sangwook.promptWallet.android
+package dev.hansw.promptWallet.android
 
 import android.content.Intent
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import dev.sangwook.promptWallet.android.keyboard.SnapshotStore
+import dev.hansw.promptWallet.android.keyboard.SnapshotStore
 import java.io.File
 
 class MainActivity : FlutterActivity() {
-    private val snapshotChannelName = "dev.sangwook.promptwallet/snapshot"
-    private val keyboardSettingsChannelName = "dev.sangwook.promptwallet/keyboard_settings"
+    private val snapshotChannelName = "dev.hansw.promptwallet/snapshot"
+    private val keyboardSettingsChannelName = "dev.hansw.promptwallet/keyboard_settings"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)

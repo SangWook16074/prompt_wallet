@@ -14,6 +14,7 @@ import 'package:prompt_wallet/features/prompt_wallet/domain/usecases/delete_prom
 import 'package:prompt_wallet/features/prompt_wallet/domain/usecases/extract_variables.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/usecases/save_prompt.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/usecases/toggle_favorite.dart';
+import 'package:prompt_wallet/features/prompt_wallet/domain/usecases/toggle_pin.dart';
 import 'package:prompt_wallet/features/prompt_wallet/presentation/blocs/wallet/wallet_bloc.dart';
 import 'package:prompt_wallet/features/prompt_wallet/presentation/blocs/wallet/wallet_event.dart';
 import 'package:prompt_wallet/features/prompt_wallet/presentation/blocs/wallet/wallet_state.dart';
@@ -63,6 +64,7 @@ void main() {
         save: SavePrompt(promptRepo, clock, FakeUuid(['new-id']),
             const ExtractVariables()),
         toggle: ToggleFavorite(promptRepo, clock),
+        togglePin: TogglePin(promptRepo, clock),
         delete: DeletePrompt(promptRepo, clock),
         createFolder: CreateFolder(folderRepo, clock, FakeUuid(['fid-1'])),
         clock: clock,

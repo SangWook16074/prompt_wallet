@@ -332,7 +332,7 @@ struct KeyboardRootView: View {
             Image(systemName: "tray")
                 .font(.system(size: 28, weight: .light))
                 .foregroundColor(KbPalette.textMuted)
-            Text(store.prompts.isEmpty ? "프롬덱에 저장된 프롬프트가 없습니다" : "비어있음")
+            Text(store.prompts.isEmpty ? "프롬프트 지갑에 저장된 프롬프트가 없습니다" : "비어있음")
                 .font(.system(size: 13, design: .rounded))
                 .foregroundColor(KbPalette.textSecondary)
         }

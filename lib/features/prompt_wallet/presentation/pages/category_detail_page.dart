@@ -2,15 +2,25 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:prompt_wallet/app/di.dart';
 import 'package:prompt_wallet/app/theme.dart';
+import 'package:prompt_wallet/core/analytics/analytics_events.dart';
+import 'package:prompt_wallet/core/analytics/analytics_service.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/entities/prompt.dart';
 import 'package:prompt_wallet/features/prompt_wallet/presentation/blocs/wallet/wallet_bloc.dart';
 import 'package:prompt_wallet/features/prompt_wallet/presentation/blocs/wallet/wallet_event.dart';
 import 'package:prompt_wallet/features/prompt_wallet/presentation/blocs/wallet/wallet_state.dart';
 import 'package:prompt_wallet/features/prompt_wallet/presentation/pages/prompt_editor_page.dart';
-import 'package:prompt_wallet/features/prompt_wallet/presentation/widgets/prompt_card.dart';
+import 'package:prompt_wallet/features/prompt_wallet/presentation/widgets/adaptive_sheets.dart';
+import 'package:prompt_wallet/features/prompt_wallet/presentation/widgets/copied_toast.dart';
+import 'package:prompt_wallet/features/prompt_wallet/presentation/widgets/folder_color_picker.dart';
 import 'package:prompt_wallet/features/prompt_wallet/presentation/widgets/folder_form_sheet.dart';
 import 'package:prompt_wallet/features/prompt_wallet/presentation/widgets/wallet_empty_state.dart';
+import 'package:prompt_wallet/features/prompt_wallet/presentation/widgets/wallet_stack.dart';
+
+/// Firebase 미등록 환경(테스트)에선 null → 호출부는 `?.`로 no-op.
+AnalyticsService? _analytics() =>
+    sl.isRegistered<AnalyticsService>() ? sl<AnalyticsService>() : null;
 
 /// 카테고리 카드 탭 시 진입하는 상세 페이지.
 ///
@@ -44,9 +54,22 @@ class CategoryDetailPage extends StatelessWidget {
     return categoryKey;
   }
 
+  /// 지갑 카드 좌측 바에 쓰는 카테고리 색. 시스템(전체/즐겨찾기/Inbox)은 뉴트럴.
+  Color _accentColor(BuildContext context) {
+    if (categoryKey == 'all' || categoryKey == 'favorites') {
+      return context.palette.textSecondary;
+    }
+    for (final f in context.read<WalletBloc>().state.folders) {
+      if (f.id == categoryKey) return colorFromHex(f.colorHex);
+    }
+    return context.palette.textSecondary;
+  }
+
   void _openEditor(BuildContext context, {Prompt? editing}) {
     final bloc = context.read<WalletBloc>();
+    _analytics()?.editorOpened(isEditing: editing != null);
     Navigator.of(context).push(MaterialPageRoute(
+      settings: const RouteSettings(name: AnalyticsScreens.promptEditor),
       builder: (_) => PromptEditorPage(
         editing: editing,
         folders: bloc.state.folders,
@@ -62,81 +85,42 @@ class CategoryDetailPage extends StatelessWidget {
     if (!context.mounted) return;
     context.read<WalletBloc>().add(WalletPromptUsed(p.id));
     HapticFeedback.mediumImpact();
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('복사됨'),
-        duration: Duration(milliseconds: 1200),
-      ),
-    );
+    showCopiedToast(context);
   }
 
   void _showPromptActions(BuildContext context, Prompt p) {
     HapticFeedback.mediumImpact();
-    showModalBottomSheet(
-      context: context,
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.content_copy_rounded),
-              title: const Text('복사'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                _copyToClipboard(context, p);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.edit_rounded),
-              title: const Text('편집'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                _openEditor(context, editing: p);
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                p.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
-                color: context.palette.textPrimary,
-              ),
-              title: Text(p.isFavorite ? '즐겨찾기 해제' : '즐겨찾기'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context
-                    .read<WalletBloc>()
-                    .add(WalletPromptToggleFavorite(p.id));
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                p.isPinned
-                    ? Icons.push_pin_rounded
-                    : Icons.push_pin_outlined,
-                color: context.palette.textPrimary,
-              ),
-              title: Text(p.isPinned ? '상단 고정 해제' : '상단 고정'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context.read<WalletBloc>().add(WalletPromptTogglePin(p.id));
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.delete_outline_rounded,
-                  color: context.palette.danger),
-              title: Text('삭제',
-                  style: TextStyle(color: context.palette.danger)),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                context
-                    .read<WalletBloc>()
-                    .add(WalletPromptDeleteRequested(p.id));
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
+    final bloc = context.read<WalletBloc>();
+    showAdaptiveActionSheet(
+      context,
+      actions: [
+        SheetAction(
+          label: '복사',
+          icon: Icons.content_copy_rounded,
+          onTap: () => _copyToClipboard(context, p),
         ),
-      ),
+        SheetAction(
+          label: '편집',
+          icon: Icons.edit_rounded,
+          onTap: () => _openEditor(context, editing: p),
+        ),
+        SheetAction(
+          label: p.isFavorite ? '즐겨찾기 해제' : '즐겨찾기',
+          icon: p.isFavorite ? Icons.star_rounded : Icons.star_border_rounded,
+          onTap: () => bloc.add(WalletPromptToggleFavorite(p.id)),
+        ),
+        SheetAction(
+          label: p.isPinned ? '상단 고정 해제' : '상단 고정',
+          icon: p.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+          onTap: () => bloc.add(WalletPromptTogglePin(p.id)),
+        ),
+        SheetAction(
+          label: '삭제',
+          icon: Icons.delete_outline_rounded,
+          isDestructive: true,
+          onTap: () => bloc.add(WalletPromptDeleteRequested(p.id)),
+        ),
+      ],
     );
   }
 
@@ -148,10 +132,10 @@ class CategoryDetailPage extends StatelessWidget {
           ? bloc.state.folders.first
           : throw StateError('folder not found'),
     );
-    showModalBottomSheet(
-      context: context,
+    showAppSheet(
+      context,
       isScrollControlled: true,
-      backgroundColor: context.palette.surface,
+      routeSettings: const RouteSettings(name: AnalyticsScreens.folderForm),
       builder: (_) => FolderFormSheet(
         initialName: folder.name,
         initialColorHex: folder.colorHex,
@@ -168,25 +152,11 @@ class CategoryDetailPage extends StatelessWidget {
 
   Future<void> _confirmDelete(BuildContext context) async {
     final bloc = context.read<WalletBloc>();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dCtx) => AlertDialog(
-        title: const Text('카테고리 삭제'),
-        content: Text('"$title"을(를) 삭제합니다. 안에 있는 프롬프트는 유지돼.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dCtx, false),
-            child: const Text('취소'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dCtx, true),
-            child: Text(
-              '삭제',
-              style: TextStyle(color: context.palette.danger),
-            ),
-          ),
-        ],
-      ),
+    final ok = await showAdaptiveConfirmDialog(
+      context,
+      title: '카테고리 삭제',
+      message: '"$title"을(를) 삭제합니다. 안에 있는 프롬프트는 유지돼.',
+      confirmLabel: '삭제',
     );
     if (ok != true || !context.mounted) return;
     bloc.add(WalletFolderDeleteRequested(categoryKey));
@@ -195,34 +165,21 @@ class CategoryDetailPage extends StatelessWidget {
 
   void _showCategoryMenu(BuildContext context) {
     HapticFeedback.mediumImpact();
-    showModalBottomSheet(
-      context: context,
-      builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.tune_rounded),
-              title: const Text('편집'),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                _openEdit(context);
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.delete_outline_rounded,
-                  color: context.palette.danger),
-              title: Text('카테고리 삭제',
-                  style: TextStyle(color: context.palette.danger)),
-              onTap: () {
-                Navigator.pop(sheetCtx);
-                _confirmDelete(context);
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
+    showAdaptiveActionSheet(
+      context,
+      actions: [
+        SheetAction(
+          label: '편집',
+          icon: Icons.tune_rounded,
+          onTap: () => _openEdit(context),
         ),
-      ),
+        SheetAction(
+          label: '카테고리 삭제',
+          icon: Icons.delete_outline_rounded,
+          isDestructive: true,
+          onTap: () => _confirmDelete(context),
+        ),
+      ],
     );
   }
 
@@ -242,7 +199,8 @@ class CategoryDetailPage extends StatelessWidget {
           return b.updatedAt.compareTo(a.updatedAt);
         });
 
-        return Scaffold(
+        return AppBackground(
+          child: Scaffold(
           appBar: AppBar(
             leading: IconButton(
               icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
@@ -288,20 +246,19 @@ class CategoryDetailPage extends StatelessWidget {
                     isSearch: false,
                     onAdd: () => _openEditor(context),
                   )
-                : ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 100),
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: prompts.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) {
-                      final p = prompts[i];
-                      return PromptCard(
-                        prompt: p,
-                        onTap: () => _copyToClipboard(context, p),
-                        onLongPress: () => _showPromptActions(context, p),
-                      );
-                    },
+                : SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 110),
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics(),
+                    ),
+                    child: WalletStack(
+                      prompts: prompts,
+                      accent: _accentColor(context),
+                      onCopy: (p) => _copyToClipboard(context, p),
+                      onActions: (p) => _showPromptActions(context, p),
+                    ),
                   ),
+          ),
           ),
         );
       },

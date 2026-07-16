@@ -7,11 +7,14 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:receive_sharing_intent/receive_sharing_intent.dart';
 
 import 'package:prompt_wallet/app/app.dart';
 import 'package:prompt_wallet/app/di.dart';
 import 'package:prompt_wallet/core/analytics/analytics_service.dart';
+import 'package:prompt_wallet/core/error/crash_reporter.dart';
+import 'package:prompt_wallet/core/observability/app_bloc_observer.dart';
 import 'package:prompt_wallet/core/database/app_database.dart';
 import 'package:prompt_wallet/core/database/tables.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/repositories/prompt_repository.dart';
@@ -48,6 +51,19 @@ Future<void> main() async {
       return true;
     };
 
+    // 데이터/플랫폼 계층이 catch로 삼키던 "버그성" 예외를 non-fatal로 흘려보낼 sink.
+    // (fatal 크래시는 위의 FlutterError/PlatformDispatcher 훅이 담당)
+    CrashReporter.register((error, stack, {context = const []}) {
+      FirebaseCrashlytics.instance.recordError(
+        error,
+        stack,
+        fatal: false,
+        information: context.toList(),
+      );
+    });
+    // 어떤 Bloc 핸들러에서 던져져도 놓치지 않도록 전역 옵저버 등록.
+    Bloc.observer = const AppBlocObserver();
+
     await configureDependencies();
     // Firebase 인스턴스가 살아있는 상태에서만 등록. 테스트는 di.dart를 거치므로 영향 없음.
     if (!sl.isRegistered<AnalyticsService>()) {
@@ -73,12 +89,22 @@ Future<void> _runApp() async {
   // 두 가지 공유 흡수 경로:
   //   1) Android: receive_sharing_intent → MainActivity SEND intent
   //   2) iOS:     Share Extension이 inbox.jsonl에 append → ShareInboxReader가 drain
+  // 부팅 시 배경 흡수 작업은 실패해도 UI 렌더는 막지 않는다. 예외는 non-fatal로 기록.
   _wireShareIntake();
-  await _drainIosInbox();
-  await _drainKeyboardUsage();
-  await sl<SnapshotSyncer>().start();
+  await _guardStartup('drain_ios_inbox', _drainIosInbox);
+  await _guardStartup('drain_keyboard_usage', _drainKeyboardUsage);
+  await _guardStartup('snapshot_syncer_start', () => sl<SnapshotSyncer>().start());
 
   runApp(const PromptWalletApp());
+}
+
+/// 부팅용 배경 작업 래퍼: 예외를 non-fatal로 기록하고 삼켜서 runApp을 막지 않는다.
+Future<void> _guardStartup(String label, Future<void> Function() body) async {
+  try {
+    await body();
+  } catch (e, st) {
+    CrashReporter.report(e, st, context: ['startup:$label']);
+  }
 }
 
 /// 기존에 폴더 없이 저장된 prompt들을 Inbox로 이주.

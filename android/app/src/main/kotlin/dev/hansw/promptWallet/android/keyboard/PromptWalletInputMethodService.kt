@@ -1,4 +1,4 @@
-package dev.sangwook.promptWallet.android.keyboard
+package dev.hansw.promptWallet.android.keyboard
 
 import android.content.res.Configuration
 import android.graphics.Color
@@ -22,7 +22,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import dev.sangwook.promptWallet.android.R
+import dev.hansw.promptWallet.android.R
 
 /** Gboard 정확 매칭 monochrome 팔레트. */
 private data class Palette(
@@ -147,7 +147,7 @@ class PromptWalletInputMethodService : InputMethodService() {
             setBackgroundColor(pal.bg)
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(320)
+                dp(400) // 시스템 키보드 대비 카드 리스트 충분히 보이도록 ↑
             )
         }
 
@@ -180,30 +180,35 @@ class PromptWalletInputMethodService : InputMethodService() {
             )
         }
 
-        // 헤더 행 — 탭 (scrollable) + 우측 끝 백스페이스 키
+        // 헤더 행 — 탭 (scrollable) + 우측 끝 백스페이스 키. 시스템 키보드 키 높이(44dp)에 맞춤.
         val headerRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             val lp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, dp(8), 0, dp(4)) }
+                dp(56)
+            ).apply { setMargins(0, dp(6), 0, dp(2)) }
             layoutParams = lp
         }
         val tabsScroll = HorizontalScrollView(ctx).apply {
             isHorizontalScrollBarEnabled = false
             layoutParams = LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                0, ViewGroup.LayoutParams.MATCH_PARENT, 1f
             )
         }
         tabContainer = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(12), 0, dp(8), 0)
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
         }
         tabsScroll.addView(tabContainer)
         headerRow.addView(tabsScroll)
         headerRow.addView(buildBackspaceButton().apply {
-            layoutParams = LinearLayout.LayoutParams(dp(52), dp(36)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(60), dp(44)).apply {
                 setMargins(0, 0, dp(10), 0)
             }
         })
@@ -221,7 +226,7 @@ class PromptWalletInputMethodService : InputMethodService() {
             setPadding(dp(12), dp(4), dp(12), dp(12))
         }
         emptyView = TextView(ctx).apply {
-            text = "프롬덱에 저장된 프롬프트가 없습니다"
+            text = "프롬프트 지갑에 저장된 프롬프트가 없습니다"
             setTextColor(pal.textMuted)
             textSize = 13f
             gravity = Gravity.CENTER
@@ -475,14 +480,15 @@ class PromptWalletInputMethodService : InputMethodService() {
             } else {
                 roundedStroke(chipBg, chipStroke, dp(8))
             }
+            // chip 높이를 고정해서 활성/비활성 typeface 메트릭 차이로 인한 들쑥날쑥 제거
             val chipRoot = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 background = rippleOver(baseDrawable, pal.rippleHighlight)
-                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setPadding(dp(16), 0, dp(16), 0)
                 val lp = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
+                    dp(40)
                 ).apply { setMargins(0, 0, dp(8), 0) }
                 layoutParams = lp
                 setOnClickListener {
@@ -504,7 +510,12 @@ class PromptWalletInputMethodService : InputMethodService() {
                 textSize = 13f
                 setTextColor(chipFg)
                 includeFontPadding = false
+                gravity = Gravity.CENTER_VERTICAL
                 if (active) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
             })
             tabContainer.addView(chipRoot)
         }
@@ -516,7 +527,7 @@ class PromptWalletInputMethodService : InputMethodService() {
         val items = filteredItems()
         if (items.isEmpty()) {
             emptyView.text = if (store.prompts.isEmpty())
-                "프롬덱에 저장된 프롬프트가 없습니다"
+                "프롬프트 지갑에 저장된 프롬프트가 없습니다"
             else "결과 없음"
             emptyView.visibility = View.VISIBLE
             listContainer.addView(emptyView)
@@ -547,12 +558,12 @@ class PromptWalletInputMethodService : InputMethodService() {
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = rippleOver(rounded(cardBg, dp(12)), pal.rippleHighlight)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
+            background = rippleOver(rounded(cardBg, dp(14)), pal.rippleHighlight)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             val lp = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(0, 0, 0, dp(8)) }
+            ).apply { setMargins(0, 0, 0, dp(10)) }
             layoutParams = lp
             setOnClickListener {
                 if (p.variables.isEmpty()) {

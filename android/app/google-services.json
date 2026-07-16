@@ -7,6 +7,25 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:672021271708:android:7cfb15d1e9b87e05cd8959",
+        "android_client_info": {
+          "package_name": "dev.hansw.promptWallet.android"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAKpYQxaol82YL2N5ULYsgPlNIBEKFTpBI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:672021271708:android:373c273918a03dd9cd8959",
         "android_client_info": {
           "package_name": "dev.sangwook.promptWallet.android"

@@ -84,17 +84,6 @@ class _FolderFormSheetState extends State<FolderFormSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 18),
-                decoration: BoxDecoration(
-                  color: p.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
             Text(
               widget.isEditing ? '카테고리 편집' : '새 카테고리',
               style: TextStyle(

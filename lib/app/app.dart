@@ -21,10 +21,11 @@ class PromptWalletApp extends StatelessWidget {
     return BlocProvider(
       create: (_) => sl<WalletBloc>()..add(const WalletStarted()),
       child: MaterialApp(
-        title: '프롬덱',
+        title: '프롬프트 지갑',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(Brightness.light),
         darkTheme: buildAppTheme(Brightness.dark),
+        // 라이트/다크 모두 지원 — OS 설정을 따라간다.
         themeMode: ThemeMode.system,
         // GA4 screen_view 자동 송출. Firebase 미등록 환경(테스트)에선 observer를 빼고 빌드한다.
         navigatorObservers: [

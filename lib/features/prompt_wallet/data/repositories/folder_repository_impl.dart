@@ -5,6 +5,7 @@ import 'package:sqflite_common/sqlite_api.dart';
 
 import 'package:prompt_wallet/core/database/app_database.dart';
 import 'package:prompt_wallet/core/database/tables.dart';
+import 'package:prompt_wallet/core/error/crash_reporter.dart';
 import 'package:prompt_wallet/core/error/failure.dart';
 import 'package:prompt_wallet/features/prompt_wallet/data/mappers/folder_mapper.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/entities/folder.dart';
@@ -22,7 +23,8 @@ class FolderRepositoryImpl implements FolderRepository {
   Future<Either<Failure, T>> _guard<T>(Future<T> Function() body) async {
     try {
       return right(await body());
-    } catch (e) {
+    } catch (e, st) {
+      CrashReporter.report(e, st, context: const ['repo:folder']);
       return left(DatabaseFailure(e.toString()));
     }
   }

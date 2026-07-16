@@ -23,11 +23,11 @@ class ClipboardBanner extends StatelessWidget {
         ? '${text.substring(0, 80).replaceAll('\n', ' ')}…'
         : text.replaceAll('\n', ' ');
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 4),
       decoration: BoxDecoration(
-        color: p.surfaceElevated,
-        border: Border.all(color: p.border),
-        borderRadius: BorderRadius.circular(12),
+        color: p.accentSoft,
+        border: Border.all(color: p.accent.withValues(alpha: 0.18)),
+        borderRadius: BorderRadius.circular(16),
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
       child: Column(

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
+import 'package:prompt_wallet/core/error/crash_reporter.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/entities/folder.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/entities/prompt.dart';
 
@@ -17,7 +18,7 @@ import 'package:prompt_wallet/features/prompt_wallet/domain/entities/prompt.dart
 /// append. 메인 앱이 다음 부팅/foreground 시 [drainUsage]로 흡수한다.
 class WalletSnapshotWriter {
   static const MethodChannel _channel =
-      MethodChannel('dev.sangwook.promptwallet/snapshot');
+      MethodChannel('dev.hansw.promptwallet/snapshot');
 
   const WalletSnapshotWriter();
 
@@ -38,8 +39,9 @@ class WalletSnapshotWriter {
       await _channel.invokeMethod('write', jsonEncode(payload));
     } on MissingPluginException {
       // dev/web/test 환경 — 무시.
-    } on PlatformException {
-      // 디스크 풀 등 — 다음 변경 시 다시 시도.
+    } on PlatformException catch (e, st) {
+      // 디스크 풀 등 — 다음 변경 시 다시 시도하되, 원인 파악용으로 non-fatal 기록.
+      CrashReporter.report(e, st, context: const ['platform:snapshot_write']);
     }
   }
 
@@ -55,14 +57,17 @@ class WalletSnapshotWriter {
           if (id == null || id.isEmpty) continue;
           final usedAt = DateTime.tryParse(map['used_at'] as String? ?? '');
           events.add(UsageEvent(promptId: id, usedAt: usedAt ?? DateTime.now()));
-        } catch (_) {
-          // skip malformed
+        } catch (e, st) {
+          // 라인 하나가 깨져도 전체 흡수는 계속하되, 데이터 손상 단서로 non-fatal 기록.
+          CrashReporter.report(e, st,
+              context: const ['platform:drain_usage_parse']);
         }
       }
       return events;
     } on MissingPluginException {
       return const [];
-    } on PlatformException {
+    } on PlatformException catch (e, st) {
+      CrashReporter.report(e, st, context: const ['platform:drain_usage']);
       return const [];
     }
   }

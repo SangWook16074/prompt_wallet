@@ -58,3 +58,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # 프롬프트 본문 프리뷰용 모노스페이스 폰트 (프롬프트/AI 정체성 신호)
+  fonts:
+    - family: JetBrainsMono
+      fonts:
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
+        - asset: assets/fonts/JetBrainsMono-Medium.ttf
+          weight: 500

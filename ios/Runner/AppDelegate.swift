@@ -3,13 +3,13 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  private let appGroupId = "group.dev.sangwook.promptWallet.ios"
+  private let appGroupId = "group.dev.hansw.promptWallet.ios"
   private let inboxFileName = "inbox.jsonl"
   private let snapshotFileName = "snapshot.json"
   private let usageInboxFileName = "usage_inbox.jsonl"
-  private let shareChannelName = "dev.sangwook.promptwallet/share_inbox"
-  private let snapshotChannelName = "dev.sangwook.promptwallet/snapshot"
-  private let keyboardSettingsChannelName = "dev.sangwook.promptwallet/keyboard_settings"
+  private let shareChannelName = "dev.hansw.promptwallet/share_inbox"
+  private let snapshotChannelName = "dev.hansw.promptwallet/snapshot"
+  private let keyboardSettingsChannelName = "dev.hansw.promptwallet/keyboard_settings"
 
   override func application(
     _ application: UIApplication,

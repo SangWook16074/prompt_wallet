@@ -4,7 +4,7 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.dev.sangwook.promptWallet.ios</string>
+		<string>group.dev.hansw.promptWallet.ios</string>
 	</array>
 </dict>
 </plist>

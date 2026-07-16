@@ -30,6 +30,7 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
 
   StreamSubscription? _promptSub;
   StreamSubscription? _folderSub;
+  Timer? _searchDebounce;
 
   WalletBloc({
     required PromptRepository promptRepo,
@@ -111,6 +112,29 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
       searchQuery: e.query,
       prompts: _applyFilter(state.allPrompts, state.selectedFolderId, e.query),
     ));
+    _scheduleSearchAnalytics(e.query);
+  }
+
+  /// 검색은 키 입력마다 발생하므로 500ms 디바운스 후 1회만 로깅한다.
+  /// 검색어 텍스트는 보내지 않고 길이/결과 수(메타데이터)만 전송.
+  void _scheduleSearchAnalytics(String query) {
+    _searchDebounce?.cancel();
+    final q = query.trim();
+    if (q.isEmpty) return;
+    _searchDebounce = Timer(const Duration(milliseconds: 500), () {
+      final lower = q.toLowerCase();
+      // HomePage 검색 결과와 동일한 기준(제목/본문/태그 contains)으로 개수 산정.
+      final count = state.allPrompts
+          .where((p) =>
+              p.title.toLowerCase().contains(lower) ||
+              p.body.toLowerCase().contains(lower) ||
+              p.tags.any((t) => t.toLowerCase().contains(lower)))
+          .length;
+      unawaited(_analytics?.searchPerformed(
+        queryLength: q.length,
+        resultCount: count,
+      ));
+    });
   }
 
   Future<void> _onSave(
@@ -139,7 +163,10 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
     final r = await _toggle(e.id);
     await r.fold(
       (f) async => emit(state.copyWith(lastError: '즐겨찾기 변경 실패')),
-      (_) async => _refresh(emit),
+      (p) async {
+        unawaited(_analytics?.promptFavorited(value: p.isFavorite));
+        await _refresh(emit);
+      },
     );
   }
 
@@ -156,7 +183,10 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
           emit(state.copyWith(lastError: '고정 변경 실패'));
         }
       },
-      (_) async => _refresh(emit),
+      (p) async {
+        unawaited(_analytics?.promptPinned(value: p.isPinned));
+        await _refresh(emit);
+      },
     );
   }
 
@@ -165,7 +195,10 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
     final r = await _delete(e.id);
     await r.fold(
       (f) async => emit(state.copyWith(lastError: '삭제 실패')),
-      (_) async => _refresh(emit),
+      (_) async {
+        unawaited(_analytics?.promptDeleted());
+        await _refresh(emit);
+      },
     );
   }
 
@@ -190,6 +223,7 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
     await r.fold(
       (f) async => emit(state.copyWith(lastError: '카테고리 삭제 실패')),
       (_) async {
+        unawaited(_analytics?.folderDeleted());
         if (state.selectedFolderId == e.id) {
           emit(state.copyWith(selectedFolderId: 'all'));
         }
@@ -212,7 +246,10 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
     final r = await _folderRepo.upsert(updated);
     await r.fold(
       (f) async => emit(state.copyWith(lastError: '카테고리 편집 실패')),
-      (_) async => _refresh(emit),
+      (_) async {
+        unawaited(_analytics?.folderRenamed());
+        await _refresh(emit);
+      },
     );
   }
 
@@ -243,6 +280,9 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
     for (final f in dirty) {
       await _folderRepo.upsert(f);
     }
+    if (dirty.isNotEmpty) {
+      unawaited(_analytics?.foldersReordered(count: dirty.length));
+    }
   }
 
   Future<void> _onUsed(WalletPromptUsed e, Emitter<WalletState> emit) async {
@@ -268,6 +308,7 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
     if (duplicate) return;
 
     emit(state.copyWith(clipboardSuggestion: text));
+    unawaited(_analytics?.clipboardSuggestionShown());
   }
 
   Future<void> _onClipboardAccepted(
@@ -275,6 +316,7 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
     final text = state.clipboardSuggestion;
     if (text == null) return;
     emit(state.copyWith(clipboardSuggestion: null));
+    unawaited(_analytics?.clipboardSuggestionAccepted());
     add(WalletPromptSaveRequested(SavePromptParams(title: '', body: text)));
   }
 
@@ -284,6 +326,7 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
       clipboardSuggestion: null,
       clipboardMutedForSession: e.sessionMute ? true : state.clipboardMutedForSession,
     ));
+    unawaited(_analytics?.clipboardSuggestionDismissed(muted: e.sessionMute));
   }
 
   List<Prompt> _applyFilter(List<Prompt> all, String? selected, String query) {
@@ -320,6 +363,7 @@ class WalletBloc extends Bloc<WalletEvent, WalletState> {
 
   @override
   Future<void> close() {
+    _searchDebounce?.cancel();
     _promptSub?.cancel();
     _folderSub?.cancel();
     return super.close();

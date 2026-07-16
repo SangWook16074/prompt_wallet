@@ -42,7 +42,7 @@ struct SnapshotPrompt: Identifiable, Hashable {
 }
 
 final class SnapshotStore: ObservableObject {
-    static let appGroupId = "group.dev.sangwook.promptWallet.ios"
+    static let appGroupId = "group.dev.hansw.promptWallet.ios"
     static let snapshotFileName = "snapshot.json"
     static let usageInboxFileName = "usage_inbox.jsonl"
 

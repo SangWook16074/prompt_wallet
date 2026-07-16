@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 /// - Android: `Settings.ACTION_INPUT_METHOD_SETTINGS` 로 모든 키보드 목록
 class KeyboardSettings {
   static const MethodChannel _channel =
-      MethodChannel('dev.sangwook.promptwallet/keyboard_settings');
+      MethodChannel('dev.hansw.promptwallet/keyboard_settings');
 
   const KeyboardSettings();
 

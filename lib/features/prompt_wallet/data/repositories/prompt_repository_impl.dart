@@ -5,6 +5,7 @@ import 'package:sqflite_common/sqlite_api.dart';
 
 import 'package:prompt_wallet/core/database/app_database.dart';
 import 'package:prompt_wallet/core/database/tables.dart';
+import 'package:prompt_wallet/core/error/crash_reporter.dart';
 import 'package:prompt_wallet/core/error/failure.dart';
 import 'package:prompt_wallet/features/prompt_wallet/data/mappers/prompt_mapper.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/entities/prompt.dart';
@@ -27,9 +28,14 @@ class PromptRepositoryImpl implements PromptRepository {
   Future<Either<Failure, T>> _guard<T>(Future<T> Function() body) async {
     try {
       return right(await body());
-    } on DatabaseException catch (e) {
+    } on DatabaseException catch (e, st) {
+      CrashReporter.report(e, st, context: const ['repo:prompt']);
       return left(DatabaseFailure(e.toString()));
-    } catch (e) {
+    } catch (e, st) {
+      // `_NotFound`는 findById의 정상 제어흐름 — 버그가 아니므로 기록하지 않는다.
+      if (e is! _NotFound) {
+        CrashReporter.report(e, st, context: const ['repo:prompt']);
+      }
       return left(UnexpectedFailure(e.toString(), cause: e));
     }
   }

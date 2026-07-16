@@ -6,6 +6,7 @@ import 'package:prompt_wallet/features/prompt_wallet/domain/entities/folder.dart
 import 'package:prompt_wallet/features/prompt_wallet/domain/entities/prompt.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/usecases/extract_variables.dart';
 import 'package:prompt_wallet/features/prompt_wallet/domain/usecases/save_prompt.dart';
+import 'package:prompt_wallet/features/prompt_wallet/presentation/widgets/adaptive_sheets.dart';
 
 class PromptEditorPage extends StatefulWidget {
   /// editing이 주어지면 *수정*, null이면 *신규 작성*.
@@ -63,25 +64,11 @@ class _PromptEditorPageState extends State<PromptEditorPage> {
     final editing = widget.editing;
     final onDelete = widget.onDelete;
     if (editing == null || onDelete == null) return;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dCtx) => AlertDialog(
-        title: const Text('프롬프트 삭제'),
-        content: const Text('이 프롬프트를 삭제합니다.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dCtx, false),
-            child: const Text('취소'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dCtx, true),
-            child: Text(
-              '삭제',
-              style: TextStyle(color: context.palette.danger),
-            ),
-          ),
-        ],
-      ),
+    final ok = await showAdaptiveConfirmDialog(
+      context,
+      title: '프롬프트 삭제',
+      message: '이 프롬프트를 삭제합니다.',
+      confirmLabel: '삭제',
     );
     if (ok != true || !mounted) return;
     HapticFeedback.mediumImpact();
@@ -111,7 +98,8 @@ class _PromptEditorPageState extends State<PromptEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppBackground(
+      child: Scaffold(
       appBar: AppBar(
         title: Text(widget.editing == null ? '새 프롬프트' : '프롬프트 편집'),
         actions: [
@@ -143,8 +131,9 @@ class _PromptEditorPageState extends State<PromptEditorPage> {
             child: Text(
               '저장',
               style: TextStyle(
-                color: context.palette.textPrimary,
+                color: context.palette.accent,
                 fontWeight: FontWeight.w700,
+                fontSize: 15,
               ),
             ),
           ),
@@ -191,6 +180,7 @@ class _PromptEditorPageState extends State<PromptEditorPage> {
           const SizedBox(height: 12),
           _VariableSummary(body: _body.text, extractor: _extractor),
         ],
+      ),
       ),
     );
   }
@@ -255,36 +245,37 @@ class _PickerChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
     return Material(
-      color: Colors.transparent,
+      color: selected ? p.accent : p.surface,
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(20),
         onTap: () {
           HapticFeedback.selectionClick();
           onTap();
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? context.palette.textPrimary : context.palette.surface,
             border: Border.all(
-              color: selected ? Colors.transparent : context.palette.border,
+              color: selected ? Colors.transparent : p.border,
             ),
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon,
-                  size: 14,
-                  color: selected ? Colors.black : context.palette.textSecondary),
+                  size: 15,
+                  color: selected ? p.onAccent : p.textSecondary),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.black : context.palette.textPrimary,
+                  color: selected ? p.onAccent : p.textPrimary,
                 ),
               ),
             ],
@@ -309,14 +300,14 @@ class _VariableSummary extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: context.palette.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: context.palette.border),
+        color: context.palette.accentSoft,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: context.palette.accent.withValues(alpha: 0.18)),
       ),
       child: Row(
         children: [
           Icon(Icons.tune_rounded,
-              size: 16, color: context.palette.textSecondary),
+              size: 16, color: context.palette.accent),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

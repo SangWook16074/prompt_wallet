@@ -13,7 +13,7 @@ MAIN_TARGET_NAME = 'Runner'
 EXT_TARGET_NAME  = 'ShareExtension'
 EXT_GROUP_NAME   = 'ShareExtension'
 EXT_FOLDER_NAME  = 'ShareExtension'
-APP_GROUP        = 'group.dev.sangwook.promptWallet.ios'
+APP_GROUP        = 'group.dev.hansw.promptWallet.ios'
 
 # --- Main target ---
 main_target = PROJECT.targets.find { |t| t.name == MAIN_TARGET_NAME }

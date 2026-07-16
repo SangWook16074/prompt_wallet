@@ -1,4 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+/// 프롬프트 본문 프리뷰용 모노스페이스 폰트 패밀리. (assets/fonts/JetBrainsMono-*)
+const String kMonoFontFamily = 'JetBrainsMono';
+
+/// 오버레이(검색바·칩바·시트) 실블러 강도.
+const double kGlassBlurSigma = 18.0;
 
 /// 모노크롬 B&W 지갑 테마.
 ///
@@ -47,6 +54,16 @@ class WalletPalette extends ThemeExtension<WalletPalette> {
   final Color danger;
   final Color success;
 
+  // ── 글라스(모노 글라스) 토큰 ─────────────────────────────
+  /// 전역 배경 그라데이션(위→아래). 유리가 "비쳐 보이도록" 하는 바탕.
+  final List<Color> backgroundGradient;
+  /// 유리 표면 채움색(반투명).
+  final Color glassFill;
+  /// 유리 테두리(반투명 하이라이트).
+  final Color glassBorder;
+  /// 유리 상단 하이라이트 그라데이션 시작색.
+  final Color glassHighlight;
+
   const WalletPalette({
     required this.background,
     required this.surface,
@@ -61,6 +78,10 @@ class WalletPalette extends ThemeExtension<WalletPalette> {
     required this.onAccent,
     required this.danger,
     required this.success,
+    required this.backgroundGradient,
+    required this.glassFill,
+    required this.glassBorder,
+    required this.glassHighlight,
   });
 
   static const WalletPalette dark = WalletPalette(
@@ -72,27 +93,35 @@ class WalletPalette extends ThemeExtension<WalletPalette> {
     textPrimary: Color(0xFFF5F5F5),
     textSecondary: Color(0xFFA1A1A1),
     textMuted: Color(0xFF6B6B6B),
-    accent: Color(0xFFF5F5F5),
-    accentSoft: Color(0xFFE0E0E0),
-    onAccent: Color(0xFF000000),
+    accent: Color(0xFFF5F5F5), // 모노 프라이머리(화이트) — 색은 카테고리에 양보
+    accentSoft: Color(0xFF26262B), // 뉴트럴 틴트(다크)
+    onAccent: Color(0xFF0A0A0A),
     danger: Color(0xFFE5556B),
-    success: Color(0xFFA1A1A1),
+    success: Color(0xFF3FB979),
+    backgroundGradient: [Color(0xFF101014), Color(0xFF17171C), Color(0xFF0C0C0F)],
+    glassFill: Color(0x14FFFFFF), // ~8% white
+    glassBorder: Color(0x1FFFFFFF), // ~12% white
+    glassHighlight: Color(0x26FFFFFF), // ~15% white
   );
 
   static const WalletPalette light = WalletPalette(
-    background: Color(0xFFFAFAFA),
+    background: Color(0xFFF6F6F4), // 따뜻한 오프화이트
     surface: Color(0xFFFFFFFF),
-    surfaceElevated: Color(0xFFF2F2F2),
-    surfaceMuted: Color(0xFFE8E8E8),
-    border: Color(0xFFD9D9D9),
-    textPrimary: Color(0xFF0A0A0A),
-    textSecondary: Color(0xFF5A5A5A),
-    textMuted: Color(0xFF8A8A8A),
-    accent: Color(0xFF000000),
-    accentSoft: Color(0xFF1F1F1F),
+    surfaceElevated: Color(0xFFF0F0F3),
+    surfaceMuted: Color(0xFFE9E9EF),
+    border: Color(0xFFE7E7EC),
+    textPrimary: Color(0xFF1A1A22),
+    textSecondary: Color(0xFF6A6A76),
+    textMuted: Color(0xFF9A9AA6),
+    accent: Color(0xFF17171C), // 모노 프라이머리(블랙) — 색은 카테고리에 양보
+    accentSoft: Color(0xFFEDEDEF), // 뉴트럴 틴트(태그/칩 배경)
     onAccent: Color(0xFFFFFFFF),
-    danger: Color(0xFFD93B53),
-    success: Color(0xFF4A4A4A),
+    danger: Color(0xFFE5484D),
+    success: Color(0xFF2FA968),
+    backgroundGradient: [Color(0xFFF8F8F6), Color(0xFFF1F1F2), Color(0xFFF8F8F6)],
+    glassFill: Color(0xFFFFFFFF),
+    glassBorder: Color(0x12000000), // ~7% black
+    glassHighlight: Color(0xFFFFFFFF),
   );
 
   static WalletPalette of(BuildContext context) =>
@@ -104,6 +133,8 @@ class WalletPalette extends ThemeExtension<WalletPalette> {
     Color? surfaceMuted, Color? border, Color? textPrimary,
     Color? textSecondary, Color? textMuted, Color? accent,
     Color? accentSoft, Color? onAccent, Color? danger, Color? success,
+    List<Color>? backgroundGradient, Color? glassFill, Color? glassBorder,
+    Color? glassHighlight,
   }) =>
       WalletPalette(
         background: background ?? this.background,
@@ -119,6 +150,10 @@ class WalletPalette extends ThemeExtension<WalletPalette> {
         onAccent: onAccent ?? this.onAccent,
         danger: danger ?? this.danger,
         success: success ?? this.success,
+        backgroundGradient: backgroundGradient ?? this.backgroundGradient,
+        glassFill: glassFill ?? this.glassFill,
+        glassBorder: glassBorder ?? this.glassBorder,
+        glassHighlight: glassHighlight ?? this.glassHighlight,
       );
 
   @override
@@ -138,12 +173,60 @@ class WalletPalette extends ThemeExtension<WalletPalette> {
       onAccent: Color.lerp(onAccent, other.onAccent, t)!,
       danger: Color.lerp(danger, other.danger, t)!,
       success: Color.lerp(success, other.success, t)!,
+      backgroundGradient: [
+        for (var i = 0; i < backgroundGradient.length; i++)
+          Color.lerp(backgroundGradient[i],
+              other.backgroundGradient[i % other.backgroundGradient.length], t)!,
+      ],
+      glassFill: Color.lerp(glassFill, other.glassFill, t)!,
+      glassBorder: Color.lerp(glassBorder, other.glassBorder, t)!,
+      glassHighlight: Color.lerp(glassHighlight, other.glassHighlight, t)!,
     );
   }
 }
 
 extension WalletPaletteContext on BuildContext {
   WalletPalette get palette => WalletPalette.of(this);
+}
+
+/// 페이지 배경 그라데이션 레이어.
+///
+/// 각 페이지(Scaffold)를 개별적으로 감싼다 — 전역 한 겹으로 깔면 라우트가 투명해져
+/// 페이지 전환 시 이전 화면이 비쳐 보이는(고스팅) 문제가 생긴다. 페이지마다 불투명
+/// 그라데이션을 두면 전환이 정상적으로 덮인다.
+class AppBackground extends StatelessWidget {
+  final Widget child;
+  const AppBackground({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // 배경 밝기에 맞춰 상태바 아이콘 대비를 보장(홈은 AppBar가 없어 수동 처리 필요).
+    final overlay = isDark
+        ? const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.light, // Android
+            statusBarBrightness: Brightness.dark, // iOS
+          )
+        : const SystemUiOverlayStyle(
+            statusBarColor: Colors.transparent,
+            statusBarIconBrightness: Brightness.dark,
+            statusBarBrightness: Brightness.light,
+          );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: overlay,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: context.palette.backgroundGradient,
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
 }
 
 ThemeData buildAppTheme(Brightness brightness) {
@@ -163,7 +246,8 @@ ThemeData buildAppTheme(Brightness brightness) {
   return ThemeData(
     useMaterial3: true,
     brightness: brightness,
-    scaffoldBackgroundColor: p.background,
+    // 전역 그라데이션 배경(PromptWalletApp.builder)이 뒤에 깔리므로 Scaffold는 투명.
+    scaffoldBackgroundColor: Colors.transparent,
     colorScheme: scheme,
     extensions: [p],
     textTheme: TextTheme(
@@ -212,8 +296,12 @@ ThemeData buildAppTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
     ),
     bottomSheetTheme: BottomSheetThemeData(
+      // adaptive_sheets: 가짜 글라스 대신 솔리드 서피스. 시트가 배경색을 명시하지
+      // 않는 경우(showAdaptiveActionSheet 등)에도 투명이 아닌 표면 위에 뜨도록.
       backgroundColor: p.surface,
+      modalBackgroundColor: p.surface,
       surfaceTintColor: Colors.transparent,
+      elevation: 0,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
